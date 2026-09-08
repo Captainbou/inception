@@ -1,26 +1,29 @@
 services:
   nginx:
-    image: nginx
+    image: nginx:mytag
     build:
       context: requirements/nginx
       dockerfile: Dockerfile
     container_name: nginx
     ports:
       - "443:443"
-    restart: always
+    restart: on-failure
     env_file:
       - .env
     networks:
       - inception_network
     volumes:
       - wordpress_data:/var/www/html
+    depends_on:
+      - wordpress
 
   mariadb:
+    image: mariadb:mytag
     build:
       context: requirements/mariadb
       dockerfile: Dockerfile
     container_name: mariadb
-    restart: always
+    restart: on-failure
     env_file:
       - .env
     networks:
@@ -28,21 +31,26 @@ services:
     volumes:
       - mariadb_data:/var/lib/mysql
 
+
   wordpress:
+    image: wordpress:mytag
     build:
       context: requirements/wordpress
       dockerfile: Dockerfile
     container_name: wordpress
-    restart: always
+    restart: on-failure
     env_file:
       - .env
     networks:
       - inception_network
     volumes:
       - wordpress_data:/var/www/html
+    depends_on:
+      - mariadb
 
 networks:
   inception_network:
+    name: inception_network
     driver: bridge
 
 volumes:
@@ -51,10 +59,10 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: "/Users/zakaria/data/wordpress"
+      device: "/home/zbouchra/data/wordpress"
   mariadb_data:
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: "/Users/zakaria/data/mariadb"
+      device: "/home/zbouchra/data/mariadb"
