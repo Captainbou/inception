@@ -59,10 +59,10 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: "/home/zbouchra/data/wordpress"
+      device: "${DATADIR}/wordpress"
   mariadb_data:
     driver: local
     driver_opts:
       type: none
       o: bind
-      device: "/home/zbouchra/data/mariadb"
+      device: "${DATADIR}/mariadb"

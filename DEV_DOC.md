@@ -1,6 +1,6 @@
 # Developer Documentation
 
-This document provides technical instructions for setting up, building, and managing the Inception infrastructure from a developer's perspective.
+This document provides technical instructions for setting up, building, and managing the Inception infrastructure from a developer's perspective, fully integrating the custom Makefile.
 
 ## 1. Setting Up the Environment from Scratch
 
@@ -10,11 +10,6 @@ This document provides technical instructions for setting up, building, and mana
 *   **Domain Routing:** You must map the project domain to your local loopback address. Open `/etc/hosts` (requires `sudo`) and add the following line:
     ```text
     127.0.0.1 zbouchra.42.fr
-    ```
-*   **Data Directories:** The 42 Inception project requires host-mounted volumes. Create the required directories on your host machine:
-    ```bash
-    mkdir -p /home/zbouchra/data/mariadb
-    mkdir -p /home/zbouchra/data/wordpress
     ```
 
 ### Configuration Files and Secrets
@@ -39,15 +34,13 @@ WP_USER_PASSWORD=your_author_password
 ```
 
 ## 2. Building and Launching the Project
-The deployment is orchestrated using the provided `Makefile` which wraps Docker Compose commands.
+The deployment is orchestrated using the `Makefile` located at the root of the repository. The `Makefile` automatically handles the creation of host data directories before launching Docker Compose.
 
-*   **Build and Start:** 
+*   **Initial Build and Start:** 
     ```bash
     make
-    # OR
-    make up
     ```
-    This executes `docker compose -f srcs/docker-compose.yml up -d --build`, compiling the custom Dockerfiles and starting the network.
+    This creates `/home/zbouchra/data/wordpress` and `/home/zbouchra/data/mariadb`, builds the custom images, and starts the containers in detached mode (`up -d --build`).
 
 *   **Clean Stop:**
     ```bash
@@ -59,31 +52,32 @@ The deployment is orchestrated using the provided `Makefile` which wraps Docker 
     ```bash
     make fclean
     ```
-    This stops all containers, removes them, and deletes all images and persistent volumes.
+    This stops all containers, removes images and volumes, and permanently deletes all data inside `/home/zbouchra/data/`.
 
 ## 3. Managing Containers and Volumes
 
-Use the following commands to debug and manage the active stack:
+You can use the custom `Makefile` targets to manage the stack lifecycle:
 
-*   **Enter a running container:** To get a shell inside a container for debugging (e.g., checking NGINX configurations):
-    ```bash
-    docker exec -it nginx bash
-    # Note: Use 'sh' instead of 'bash' if the container is Alpine-based.
-    ```
-*   **List all active volumes:**
-    ```bash
-    docker volume ls
-    ```
-*   **Inspect a specific volume:**
-    ```bash
-    docker volume inspect mariadb_data
-    ```
+| Command | Action |
+| :--- | :--- |
+| `make up` | Starts the containers without rebuilding the images. |
+| `make clean` | Stops the containers and removes Docker volumes (`down -v`). |
+| `make re` | Performs a full reset (`fclean`) followed by a fresh deployment (`all`). |
+| `make prune` | Runs a forced system-wide Docker prune (`docker system prune -a -f`). |
+| `make rmi` | Forcefully removes all Docker images on the host. |
+| `make rmc` | Forcefully removes all Docker containers on the host. |
+| `make ps` | Lists all existing Docker containers. |
+
+To execute commands directly inside a running container (e.g., to inspect configurations):
+```bash
+docker exec -it nginx bash
+```
 
 ## 4. Data Storage and Persistence
 
-By design, Docker containers are ephemeral; any data written inside them is lost when the container is removed. To ensure database records and website files persist across reboots, this project utilizes **Docker Volumes** bound to specific host directories.
+By design, Docker containers are ephemeral; any data written inside them is lost when the container is removed. To ensure database records and website files persist across container rebuilds, this project utilizes **Docker Volumes (Bind Mounts)** mapped to absolute paths on the host machine.
 
-*   **Database Persistence:** MariaDB stores its raw data files in `/var/lib/mysql` inside the container. This path is mounted to the host directory `/home/zbouchra/data/mariadb`. 
-*   **Web Files Persistence:** WordPress downloads its core files and saves user uploads (images, themes) in `/var/www/html` inside the container. This path is mounted to the host directory `/home/zbouchra/data/wordpress`.
+*   **Database Persistence:** MariaDB stores its raw data files in `/var/lib/mysql` inside the container. This is bound to the host directory `/home/zbouchra/data/mariadb`.
+*   **Web Files Persistence:** WordPress core files and user uploads are stored in `/var/www/html` inside the container. This is bound to the host directory `/home/zbouchra/data/wordpress`.
 
-Because these directories exist safely on the host machine, you can destroy, rebuild, and update your containers without ever losing your website's content or database state.
+*(Note: The `make` command ensures these host directories exist prior to starting the containers, preventing Docker from creating them as `root` and causing permission errors).*

@@ -30,7 +30,7 @@ if [ ! -f wp-config.php ]; then
                     --title="Inception Project" \
                     --admin_user=${WP_ADMIN_USER} \
                     --admin_password=${WP_ADMIN_PASSWORD} \
-                    --admin_email=zaka@${DOMAIN_NAME} \
+                    --admin_email=${WP_ADMIN_USER}@${DOMAIN_NAME} \
                     --allow-root
 
 

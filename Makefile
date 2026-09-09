@@ -17,8 +17,8 @@ clean: down
 
 fclean: clean
 	docker compose -f $(COMPOSE_FILE) down --rmi all
-	sudo rm -rf $(DATA_DIR)/wordpress/*
-	sudo rm -rf $(DATA_DIR)/mariadb/*
+	sudo rm -rf $(DATA_DIR)/wordpress
+	sudo rm -rf $(DATA_DIR)/mariadb
 
 re: fclean all
 
@@ -32,4 +32,4 @@ ps:
 	docker ps -a
 
 
-.PHONY: all down clean fclean re
+.PHONY: all down clean fclean re prune rmi rmc ps

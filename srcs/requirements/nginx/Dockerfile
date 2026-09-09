@@ -1,5 +1,5 @@
 FROM debian:bookworm
-RUN apt-get update && apt-get install --no-install-recommends -y openssl curl nginx && \
+RUN apt-get update && apt-get install -y openssl nginx && \
     rm -rf /var/lib/apt/lists/*
 COPY tools/init_nginx.sh /usr/local/bin/init_nginx.sh
 RUN chmod +x /usr/local/bin/init_nginx.sh
